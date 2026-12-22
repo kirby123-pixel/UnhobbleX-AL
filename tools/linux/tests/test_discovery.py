@@ -219,6 +219,35 @@ class Discovery(unittest.TestCase):
         self.assertEqual(found[0].store, "EA app")
         self.assertEqual(found[0].prefix.root, pfx)
 
+    def test_alice_game_paths_keep_loader_and_executable_directories_distinct(self):
+        pfx = make_prefix(self.h("Games", "alice"))
+        win32 = os.path.join(pfx, "drive_c", "Program Files", "EA Games", "Alice Madness Returns",
+                             "Game", "Alice2", "Binaries", "Win32")
+        local = os.path.join(win32, "PhysXLocal")
+        touch(os.path.join(win32, "AliceMadnessReturns.exe"))
+        touch(os.path.join(win32, "PhysXCore.dll"), b"supported-core-fixture")
+        touch(os.path.join(local, "PhysXLoader.dll"), b"original-loader")
+        self.lutris([("alice", "wine", 1,
+                      "game:\\n  exe: %s/AliceMadnessReturns.exe\\n  prefix: %s\\n" % (win32, pfx), pfx)])
+        game = self.copies("Alice: Madness Returns")[0]
+        self.assertEqual(game.dir, local)
+        self.assertEqual(game.loader, os.path.join(local, "PhysXLoader.dll"))
+        self.assertEqual(ins._game_dir(game), win32)
+        self.assertEqual(ins._core_path(game), os.path.join(win32, "PhysXCore.dll"))
+        self.assertEqual(ins._par(game), os.path.join(local, "physx_par.txt"))
+
+    def test_alice_live_block_directory_resolves_nested_physxlocal(self):
+        pfx = make_prefix(self.h("Games", "alice"))
+        win32 = os.path.join(pfx, "drive_c", "Program Files", "EA Games", "Alice Madness Returns",
+                             "Game", "Alice2", "Binaries", "Win32")
+        local = os.path.join(win32, "PhysXLocal")
+        touch(os.path.join(win32, "AliceMadnessReturns.exe"))
+        touch(os.path.join(local, "PhysXLoader.dll"))
+        game = ins.GameInfo(next(d for d in ins.DEFS if d.exe == "AliceMadnessReturns.exe"), local)
+        game.prefix = prefix.WinePrefix(pfx)
+        hit = livemon.windows_dir_to_game("Z:\\\\Program Files\\\\EA Games\\\\Alice Madness Returns\\\\Game\\\\Alice2\\\\Binaries\\\\Win32\\\\PhysXLocal", [game])
+        self.assertIs(hit, game)
+
     def test_picked_folder_gets_launcher_prefix(self):
         gog = self.h("Games", "Metro2033", "Metro 2033")
         touch(os.path.join(gog, "metro2033.exe"))
