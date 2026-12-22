@@ -260,6 +260,26 @@ class Discovery(unittest.TestCase):
         self.assertFalse(game_info.core_ok)
         self.assertIn("Unrecognized PhysXCore.dll build", game_info.core_text)
 
+    def test_alice_unknown_physx_build_is_blocked_by_plan_and_cli_install(self):
+        pfx = make_prefix(self.h("Games", "alice"))
+        win32 = os.path.join(pfx, "drive_c", "Program Files", "EA Games", "Alice Madness Returns",
+                             "Game", "Alice2", "Binaries", "Win32")
+        local = os.path.join(win32, "PhysXLocal")
+        touch(os.path.join(win32, "AliceMadnessReturns.exe"))
+        touch(os.path.join(win32, "PhysXCore.dll"), b"unknown-core")
+        game = ins.GameInfo(next(d for d in ins.DEFS if d.exe == "AliceMadnessReturns.exe"), local)
+        game.prefix = prefix.WinePrefix(pfx)
+
+        ins.inspect(game)
+        self.assertFalse(game.core_ok)
+        self.assertTrue(ins.install_plan(game)[0].startswith("Do not install:"))
+        with mock.patch.object(ins, "our_loader", return_value=b"MZ test-loader physx_loader attach"):
+            with self.assertRaisesRegex(RuntimeError, "Unrecognized PhysXCore.dll build"):
+                ins.install(game)
+
+        self.assertFalse(os.path.exists(local))
+        self.assertFalse(os.path.exists(game.loader))
+
     def test_alice_core_validation_reads_win32_parent_and_rejects_unknown_build(self):
         pfx = make_prefix(self.h("Games", "alice"))
         win32 = self.h("Games", "alice", "drive_c", "Program Files", "EA Games", "Alice Madness Returns",
