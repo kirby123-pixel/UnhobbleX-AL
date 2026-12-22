@@ -42,7 +42,7 @@ jobs:
           xwin --accept-license --arch x86 splat --copy --output "$HOME/.xwin"
       - name: Cross-build and verify 32-bit Windows loader
         run: |
-          LLVM_BIN=/usr/lib/llvm-18/bin XWIN="$HOME/.xwin" ./loader/build.sh
+          CFLAGS="-mavx2" LLVM_BIN=/usr/lib/llvm-18/bin XWIN="$HOME/.xwin" ./loader/build.sh
           file loader/PhysXLoader.dll | tee loader-build-file.txt
           grep -E 'PE32 .*Intel 80386' loader-build-file.txt
           strings loader/PhysXLoader.dll | grep -F 'physx_loader attach'
