@@ -414,6 +414,7 @@ class Discovery(unittest.TestCase):
             # Isolate the install transaction from the proprietary PhysX signature check,
             # including the plan and the post-install inspection.
             with mock.patch.object(ins, "_sized", return_value=True):
+                ins.inspect(game)
                 self.assertIn(game.loader, " ".join(ins.install_plan(game)))
                 ins.install(game)
                 with open(game.loader, "rb") as f:
