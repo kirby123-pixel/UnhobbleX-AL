@@ -376,6 +376,12 @@ def windows_dir_to_game(windows_dir, games):
             unix = g.prefix.to_unix(windows_dir.rstrip("\\"))
             if unix and os.path.realpath(unix) == os.path.realpath(g.dir):
                 return g
+            # Alice's shared block records the loader folder; preserve its executable-folder
+            # identity for variants that report Win32 rather than PhysXLocal.
+            if g.d.exe.lower() == "alicemadnessreturns.exe":
+                parent = os.path.dirname(g.dir)
+                if unix and os.path.realpath(unix) == os.path.realpath(parent):
+                    return g
     tail = [p.lower() for p in re.split(r"[\\/]+", windows_dir.strip("\\/")) if p][-2:]
     for g in games:
         if g.dir and [p.lower() for p in g.dir.rstrip("/").split("/")][-2:] == tail:
