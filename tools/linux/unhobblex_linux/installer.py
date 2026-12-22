@@ -1126,6 +1126,8 @@ def _write_loader(path, data):
 
 def install_plan(g):
     """What install() will change, in the order it does it: shown for confirmation before anything is touched."""
+    if g.d.exe == "AliceMadnessReturns.exe" and not g.core_ok:
+        return ["Do not install: " + g.core_text]
     out = []
     if not os.path.isfile(g.loader):
         if g.d.local_core:
@@ -1166,6 +1168,8 @@ def install(g):
     if ours is None:
         raise RuntimeError("The PhysX loader that comes with UnhobbleX was not found. Keep the %s folder next to the program." % APP_FILES)
     inspect(g)
+    if g.d.exe == "AliceMadnessReturns.exe" and not g.core_ok:
+        raise RuntimeError(g.core_text + " No game files were changed.")
     if g.running:
         raise RuntimeError(g.d.name + " is running. Close the game first.")
     if g.d.app_id == 17410:
