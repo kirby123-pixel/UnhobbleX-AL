@@ -228,7 +228,7 @@ class Discovery(unittest.TestCase):
         touch(os.path.join(win32, "PhysXCore.dll"), b"supported-core-fixture")
         touch(os.path.join(local, "PhysXLoader.dll"), b"original-loader")
         self.lutris([("alice", "wine", 1,
-                      "game:\\n  exe: %s/AliceMadnessReturns.exe\\n  prefix: %s\\n" % (win32, pfx), pfx)])
+                      "game:\n  exe: %s/AliceMadnessReturns.exe\n  prefix: %s\n" % (win32, pfx), pfx)])
         game = self.copies("Alice: Madness Returns")[0]
         self.assertEqual(game.dir, local)
         self.assertEqual(game.loader, os.path.join(local, "PhysXLoader.dll"))
@@ -252,7 +252,7 @@ class Discovery(unittest.TestCase):
         pfx = make_prefix(self.h("Games", "alice"))
         docs = os.path.join(pfx, "drive_c", "users", "steamuser", "Documents")
         ini = os.path.join(docs, "My Games", "Alice Madness Returns", "AliceGame", "Config", "AliceEngine.ini")
-        touch(ini, b"[Engine.Engine]\\r\\nPhysXLevel=0\\r\\n")
+        touch(ini, b"[Engine.Engine]\r\nPhysXLevel=0\r\n")
         game = ins.GameInfo(next(d for d in ins.DEFS if d.exe == "AliceMadnessReturns.exe"), self.h("Alice", "PhysXLocal"))
         game.prefix = prefix.WinePrefix(pfx)
         self.assertEqual(ins._setting_files(game), [ini])
@@ -260,7 +260,7 @@ class Discovery(unittest.TestCase):
         with open(ini, "rb") as f:
             self.assertIn(b"PhysXLevel=2", f.read())
         with open(ini + ".unhobblex.bak", "rb") as f:
-            self.assertEqual(f.read(), b"[Engine.Engine]\\r\\nPhysXLevel=0\\r\\n")
+            self.assertEqual(f.read(), b"[Engine.Engine]\r\nPhysXLevel=0\r\n")
 
     def test_alice_install_plan_places_runtime_files_in_physxlocal(self):
         pfx = make_prefix(self.h("Games", "alice"))
@@ -271,7 +271,7 @@ class Discovery(unittest.TestCase):
         touch(os.path.join(win32, "PhysXCore.dll"), b"supported-core-fixture")
         touch(os.path.join(local, "PhysXLoader.dll"), b"original-loader")
         self.lutris([("alice", "wine", 1,
-                      "game:\\n  exe: %s/AliceMadnessReturns.exe\\n  prefix: %s\\n" % (win32, pfx), pfx)])
+                      "game:\n  exe: %s/AliceMadnessReturns.exe\n  prefix: %s\n" % (win32, pfx), pfx)])
         game = self.copies("Alice: Madness Returns")[0]
         self.assertEqual(game.loader_dir, local)
         self.assertEqual(ins._runtime_file(game, "physx_loader.log"), os.path.join(local, "physx_loader.log"))
