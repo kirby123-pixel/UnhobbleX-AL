@@ -77,8 +77,10 @@ DEFS = [
             effects="debris, paper and smoke particles", hint="Launcher → Graphics → Hardware Accelerated PhysX: Normal or High"),
     GameDef("The Bureau: XCOM Declassified", "The Bureau", "Binaries/Win32", "TheBureau.exe", 65930, local_core=True,
             effects="particle and liquid effects", hint="Advanced graphics options → PhysX Particles: on"),
-    GameDef("Alice: Madness Returns", "Alice Madness Returns", "Game/Alice2/Binaries/Win32/PhysXLocal", "AliceMadnessReturns.exe", 19680, local_core=True,
-            below=True, effects="ink and shards"),
+    # Alice may use the system PhysX loader: discover it without a local PhysXLoader.dll, then add/remove our loader safely.
+    # The executable and local PhysXCore.dll live in Win32; the loader itself belongs in Win32/PhysXLocal.
+    GameDef("Alice: Madness Returns", "Alice Madness Returns", "Game/Alice2/Binaries/Win32/PhysXLocal", "AliceMadnessReturns.exe", 19680,
+            local_core=True, system_loader=True, below=True, effects="ink and shards"),
     # The Steam version has no PhysXLoader.dll in Binaries (only Binaries/PhysXLocal/): the exe takes the system's, from the PhysX System Software Steam
     # installs at the first start, so UnhobbleX adds its loader to Binaries (the game folder comes first in the DLL search) and Remove deletes it again.
     GameDef("Mirror's Edge (experimental)", "mirrors edge", "Binaries", "MirrorsEdge.exe", 17410, system_loader=True, runtime="2.8.0",
@@ -1126,7 +1128,10 @@ def install_plan(g):
     """What install() will change, in the order it does it: shown for confirmation before anything is touched."""
     out = []
     if not os.path.isfile(g.loader):
-        out.append("Add UnhobbleX's PhysXLoader.dll (the game uses the PhysX installed in its prefix; Remove deletes it again).")
+        if g.d.local_core:
+            out.append("Add UnhobbleX's PhysXLoader.dll at %s; keep Alice's local PhysXCore.dll in the parent Win32 folder. Remove deletes only the added loader." % g.loader)
+        else:
+            out.append("Add UnhobbleX's PhysXLoader.dll at %s (the game uses the PhysX installed in its prefix; Remove deletes it again)." % g.loader)
     elif g.state == ORIGINAL:
         out.append("Keep the game's PhysXLoader.dll as PhysXLoader.dll.orig, then put UnhobbleX's loader in its place." if _backup(g) is None
                    else "Put UnhobbleX's loader in place of the game's (the original is already kept as a backup).")
