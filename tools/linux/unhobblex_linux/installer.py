@@ -150,8 +150,13 @@ class GameInfo:
         self.copies, self.tag = 1, None         # how many copies of this game were found (Steam and GOG, two Steam libraries, ...); which one this is
 
     @property
+    def loader_dir(self):
+        """Directory from which this game's PhysX loader is loaded."""
+        return self.dir
+
+    @property
     def loader(self):
-        return os.path.join(self.dir, "PhysXLoader.dll")
+        return os.path.join(self.loader_dir, "PhysXLoader.dll")
 
 
 # ---------------------------------------------------------------- helpers
@@ -223,6 +228,15 @@ def _root_of(d, directory):
     return root or directory
 
 
+def _game_dir(g):
+    """Directory containing the game executable and its primary PhysXCore.dll."""
+    return g.d.exe_dir(g.dir)
+
+
+def _core_path(g):
+    return ci_join(_game_dir(g), "PhysXCore.dll")
+
+
 def store_of(d, directory, libs, hint=None):
     """Steam only when the folder is in a Steam library with the game's app manifest (Steam can then launch and verify it); GOG installs leave
     goggame-<id>.info in the game's root, Epic installs a .egstore folder."""
@@ -280,7 +294,7 @@ def remember_folder(directory):
 def _is_game_dir(d, directory):
     try:
         exe = ci_join(d.exe_dir(directory), d.exe)
-        if not os.path.isfile(exe) or (not d.system_loader and not os.path.isfile(os.path.join(directory, "PhysXLoader.dll"))):
+        if not os.path.isfile(exe) or (not d.system_loader and not os.path.isfile(ci_join(directory, "PhysXLoader.dll"))):
             return False
         if d.exe == "cryostasis.exe":                       # the tech demo and the full game: only the demo has its launcher
             return os.path.isfile(ci_join(d.exe_dir(directory), "TechDemoLauncher.exe")) == (d.name == "Cryostasis Tech Demo")
@@ -747,7 +761,7 @@ def _sized(path, size, crc):
 def _check_core(g):
     g.core_ok, g.runtime_missing = False, False
     d = g.d
-    local = os.path.join(d.exe_dir(g.dir), "PhysXCore.dll")
+    local = _core_path(g)
     try:
         if d.local_core:
             if not os.path.isfile(local):
@@ -908,7 +922,7 @@ def _wants_pin(g):
     if g.d.download:
         return True
     b = _bundle(g)
-    return b is not None and b.support is not None and not os.path.isfile(os.path.join(g.dir, "PhysXCore.dll"))
+    return b is not None and b.support is not None and not os.path.isfile(_core_path(g))
 
 
 def _pinned_current(g):
