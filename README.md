@@ -40,6 +40,8 @@ The games run under Proton as usual and load the same Windows PhysX loader. The 
 
 `tools/linux/unhobblex --help` lists the command-line options (`--list`, `--plan`, `--install`, `--remove` and more) for doing the same without the window.
 
+**Alice: Madness Returns on Linux:** the game executable and local `PhysXCore.dll` are in `Game/Alice2/Binaries/Win32`, while `PhysXLoader.dll` belongs in the nested `PhysXLocal` folder. The panel now discovers Alice when no local loader exists, creates `PhysXLocal` if needed, and marks the loader it adds so **Remove** deletes only that file. If an original local loader exists, it is backed up and restored byte-for-byte. The panel still needs a 32-bit Windows loader at `UnhobbleX-files/loader/PhysXLoader.dll`; this fork's **Alice Linux checks** workflow builds and packages that payload. The Steam path is covered by synthetic discovery tests, but a real Steam/Proton session has not been verified.
+
 **Things that differ on Linux:**
 
 - Borderlands 2 and Metro: Last Light also come as native Linux builds, which UnhobbleX can't speed up. Choose a Proton version in the game's Steam **Properties → Compatibility** so Steam installs the Windows build.
@@ -63,7 +65,7 @@ The games run under Proton as usual and load the same Windows PhysX loader. The 
 | Cryostasis Tech Demo (Lutris) | Works (Direct3D 11). Heavy water steps: 28-34 ms of physics work done in about 3-4 ms. |
 | The Bureau: XCOM Declassified | Works (Direct3D 10). With a 120 fps limit: 11-13 fps in Original PhysX against 115-120 in UnhobbleX at the green reactor, 15-17 against about 120 at the chasm with the hypercube. |
 | Borderlands: The Pre-Sequel (Windows build, Proton) | Works (Direct3D 9). Everything at max, shooting barrels: up to about 250 fps in Original PhysX against up to about 800 in UnhobbleX (peaks read from the overlay, one scene). |
-| Alice: Madness Returns (EA app, Lutris) | Works (Direct3D 9). With the game's 31 fps limit raised to 62: about 17-25 fps in Original PhysX in a heavy ink fight; after switching to UnhobbleX there it climbed to 54 within 19 seconds, and most of the session ran at about 60. Loader copied in by hand. |
+| Alice: Madness Returns (EA app, Lutris) | Works (Direct3D 9). With the game's 31 fps limit raised to 62: about 17-25 fps in Original PhysX in a heavy ink fight; after switching to UnhobbleX there it climbed to 54 within 19 seconds, and most of the session ran at about 60. That historical test used a manually copied loader; the current Linux panel can install it automatically. |
 | Darkest of Days (Lutris) | Works (OpenGL, so no overlay). Built-in benchmark: about 2.5 fps in Original PhysX against about 32 in UnhobbleX on average, final score 41; the first mission's opening about 49 fps. |
 
 ## Supported games
