@@ -3,7 +3,7 @@ name: Alice Linux checks
 on:
   push:
     branches:
-      - codex/alice-madness-returns-linux
+      - alice/madness-returns-linux
   workflow_dispatch:
 
 permissions:
