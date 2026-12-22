@@ -24,3 +24,41 @@ jobs:
       - name: Run Linux panel tests
         working-directory: tools/linux
         run: python -B -m unittest discover -s tests -v
+
+  build-win32-loader:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install LLVM and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 zip
+      - name: Install xwin and Windows SDK / CRT
+        run: |
+          cargo install xwin --locked
+          xwin --accept-license --arch x86 splat --copy --output "$HOME/.xwin"
+      - name: Cross-build and verify 32-bit Windows loader
+        run: |
+          LLVM_BIN=/usr/lib/llvm-18/bin XWIN="$HOME/.xwin" ./loader/build.sh
+          file loader/PhysXLoader.dll | tee loader-build-file.txt
+          grep -E 'PE32 .*Intel 80386' loader-build-file.txt
+          strings loader/PhysXLoader.dll | grep -F 'physx_loader attach'
+      - name: Package minimal Linux-panel payload
+        run: |
+          mkdir -p tools/linux/UnhobbleX-files/loader
+          cp loader/PhysXLoader.dll tools/linux/UnhobbleX-files/loader/PhysXLoader.dll
+          cd tools/linux
+          zip -qr "$GITHUB_WORKSPACE/UnhobbleX-files-Alice-Linux.zip" UnhobbleX-files
+          cd "$GITHUB_WORKSPACE"
+          sha256sum UnhobbleX-files-Alice-Linux.zip > UnhobbleX-files-Alice-Linux.zip.sha256
+      - name: Upload Windows x86 loader payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: UnhobbleX-files-Alice-Linux
+          path: |
+            UnhobbleX-files-Alice-Linux.zip
+            UnhobbleX-files-Alice-Linux.zip.sha256
+          retention-days: 14
