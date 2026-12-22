@@ -243,7 +243,7 @@ class Discovery(unittest.TestCase):
         local = os.path.join(win32, "PhysXLocal")
         touch(os.path.join(win32, "AliceMadnessReturns.exe"))
         touch(os.path.join(win32, "PhysXCore.dll"), b"unrecognized-physx-build")
-        touch(os.path.join(local, "PhysXLoader.dll"), b"stock-loader")
+        # Alice can rely on the prefix's system loader; there is no local DLL for the panel to discover.
         pfx = make_prefix(os.path.join(library, "steamapps", "compatdata", "19680", "pfx"))
 
         found = self.copies("Alice: Madness Returns")
@@ -254,6 +254,8 @@ class Discovery(unittest.TestCase):
         self.assertEqual(game_info.prefix.root, pfx)
         self.assertEqual(game_info.dir, local)
         self.assertEqual(game_info.loader, os.path.join(local, "PhysXLoader.dll"))
+        self.assertTrue(game_info.d.system_loader)
+        self.assertFalse(os.path.exists(game_info.loader))
         self.assertEqual(ins._core_path(game_info), os.path.join(win32, "PhysXCore.dll"))
         self.assertFalse(game_info.core_ok)
         self.assertIn("Unrecognized PhysXCore.dll build", game_info.core_text)
@@ -308,11 +310,12 @@ class Discovery(unittest.TestCase):
         local = os.path.join(win32, "PhysXLocal")
         touch(os.path.join(win32, "AliceMadnessReturns.exe"))
         touch(os.path.join(win32, "PhysXCore.dll"), b"supported-core-fixture")
-        touch(os.path.join(local, "PhysXLoader.dll"), b"original-loader")
         self.lutris([("alice", "wine", 1,
                       "game:\n  exe: %s/AliceMadnessReturns.exe\n  prefix: %s\n" % (win32, pfx), pfx)])
         game = self.copies("Alice: Madness Returns")[0]
         self.assertEqual(game.loader_dir, local)
+        self.assertFalse(os.path.exists(game.loader))
+        self.assertTrue(game.d.system_loader)
         self.assertEqual(ins._runtime_file(game, "physx_loader.log"), os.path.join(local, "physx_loader.log"))
         self.assertEqual(ins._core_path(game), os.path.join(win32, "PhysXCore.dll"))
 
