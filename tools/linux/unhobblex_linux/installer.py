@@ -1173,8 +1173,10 @@ def install(g):
     if not os.path.isfile(g.loader):
         if not g.d.system_loader:
             raise FileNotFoundError("The game's PhysXLoader.dll is missing: " + g.loader)
+        # Some system-loader games (including Alice) have no PhysXLocal folder until a loader is placed there.
+        os.makedirs(g.loader_dir, exist_ok=True)
         if _backup(g) is None:
-            with open(os.path.join(g.dir, ADDED_LOADER_MARKER), "w", newline="") as f:
+            with open(os.path.join(g.loader_dir, ADDED_LOADER_MARKER), "w", newline="") as f:
                 f.write("Original installation used the system loader; Remove deletes only UnhobbleX's local loader.\r\n")
     elif g.state == ORIGINAL:
         kept = _backup(g)
