@@ -410,10 +410,11 @@ class Discovery(unittest.TestCase):
             game = ins.GameInfo(next(d for d in ins.DEFS if d.exe == "AliceMadnessReturns.exe"), local)
             game.prefix = prefix.WinePrefix(pfx)
             self.assertTrue(game.d.system_loader)
-            self.assertIn(game.loader, " ".join(ins.install_plan(game)))
 
-            # Isolate installer file handling from the proprietary PhysX signature check.
+            # Isolate the install transaction from the proprietary PhysX signature check,
+            # including the plan and the post-install inspection.
             with mock.patch.object(ins, "_sized", return_value=True):
+                self.assertIn(game.loader, " ".join(ins.install_plan(game)))
                 ins.install(game)
                 with open(game.loader, "rb") as f:
                     self.assertEqual(f.read(), replacement)
