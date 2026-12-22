@@ -461,8 +461,8 @@ def _read_working(g):
     """unhobblex_working.txt (loader/par_ctl.c): "<pid> <date> <time> game <id>", written at the first step that ran on several threads."""
     g.working, g.last_run_no_work = None, False
     wpid = None
-    w = os.path.join(g.dir, "unhobblex_working.txt")
-    log = os.path.join(g.dir, "physx_loader.log")
+    w = _runtime_file(g, "unhobblex_working.txt")
+    log = _runtime_file(g, "physx_loader.log")
     try:
         if os.path.isfile(w):
             with open(w, encoding="latin-1") as f:
@@ -487,6 +487,11 @@ def _read_working(g):
 # modes while it runs; this file is only where it starts.  The loader reads the first numbers; anything after the first is kept as it was.
 def _par(g):
     return os.path.join(g.dir, "physx_par.txt")
+
+
+def _runtime_file(g, name):
+    """Files consumed by the loader at runtime live beside PhysXLoader.dll."""
+    return os.path.join(g.loader_dir, name)
 
 
 def _par_words(g):
@@ -1219,7 +1224,7 @@ def remove(g, without_original=False):
     if _added_loader(g):
         os.remove(os.path.join(g.dir, ADDED_LOADER_MARKER))
     for n in ("physx_par.txt", "physx_processor.txt", "physx_loader.log", "unhobblex_working.txt", shortcuts.GAME_COPY, SCENE_RUN_MARKER):
-        p = os.path.join(g.dir, n)
+        p = _runtime_file(g, n)
         if os.path.isfile(p):
             os.remove(p)
     _put_back(g)
