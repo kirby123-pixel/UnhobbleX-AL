@@ -236,6 +236,44 @@ class Discovery(unittest.TestCase):
         self.assertEqual(ins._core_path(game), os.path.join(win32, "PhysXCore.dll"))
         self.assertEqual(ins._par(game), os.path.join(local, "physx_par.txt"))
 
+    def test_steam_alice_copy_discovers_proton_prefix_and_nested_loader(self):
+        game, library = self.steam_game("Alice Madness Returns", 19680)
+        win32 = os.path.join(game, "Game", "Alice2", "Binaries", "Win32")
+        local = os.path.join(win32, "PhysXLocal")
+        touch(os.path.join(win32, "AliceMadnessReturns.exe"))
+        touch(os.path.join(win32, "PhysXCore.dll"), b"unrecognized-physx-build")
+        touch(os.path.join(local, "PhysXLoader.dll"), b"stock-loader")
+        pfx = make_prefix(os.path.join(library, "steamapps", "compatdata", "19680", "pfx"))
+
+        found = self.copies("Alice: Madness Returns")
+
+        self.assertEqual(len(found), 1)
+        game_info = found[0]
+        self.assertEqual(game_info.store, "Steam")
+        self.assertEqual(game_info.prefix.root, pfx)
+        self.assertEqual(game_info.dir, local)
+        self.assertEqual(game_info.loader, os.path.join(local, "PhysXLoader.dll"))
+        self.assertEqual(ins._core_path(game_info), os.path.join(win32, "PhysXCore.dll"))
+        self.assertFalse(game_info.core_ok)
+        self.assertIn("Unrecognized PhysXCore.dll build", game_info.core_text)
+
+    def test_alice_core_validation_reads_win32_parent_and_rejects_unknown_build(self):
+        pfx = make_prefix(self.h("Games", "alice"))
+        win32 = self.h("Games", "alice", "drive_c", "Program Files", "EA Games", "Alice Madness Returns",
+                       "Game", "Alice2", "Binaries", "Win32")
+        local = os.path.join(win32, "PhysXLocal")
+        touch(os.path.join(win32, "AliceMadnessReturns.exe"))
+        touch(os.path.join(win32, "PhysXCore.dll"), b"unknown-core")
+        touch(os.path.join(local, "PhysXLoader.dll"), b"stock-loader")
+        game = ins.GameInfo(next(d for d in ins.DEFS if d.exe == "AliceMadnessReturns.exe"), local)
+        game.prefix = prefix.WinePrefix(pfx)
+
+        ins._check_core(game)
+
+        self.assertFalse(game.core_ok)
+        self.assertIn("Unrecognized PhysXCore.dll build", game.core_text)
+        self.assertIn("Found: PhysXCore", game.core_text)
+
     def test_alice_live_block_directory_resolves_nested_physxlocal(self):
         pfx = make_prefix(self.h("Games", "alice"))
         win32 = os.path.join(pfx, "drive_c", "Program Files", "EA Games", "Alice Madness Returns",
