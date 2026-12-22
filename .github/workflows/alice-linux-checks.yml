@@ -1,0 +1,26 @@
+name: Alice Linux checks
+
+on:
+  push:
+    branches:
+      - codex/alice-madness-returns-linux
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Linux panel modules
+        run: python -m compileall -q tools/linux/unhobblex_linux
+      - name: Run Linux panel tests
+        working-directory: tools/linux
+        run: python -B -m unittest discover -s tests -v
