@@ -9,11 +9,12 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from unhobblex_linux import installer as ins          # noqa: E402
-from unhobblex_linux import livemon, prefix          # noqa: E402
+from unhobblex_linux import livemon, paths, prefix  # noqa: E402
 
 
 def touch(path, data=b"MZ"):
@@ -314,6 +315,55 @@ class Discovery(unittest.TestCase):
         self.assertEqual(game.loader_dir, local)
         self.assertEqual(ins._runtime_file(game, "physx_loader.log"), os.path.join(local, "physx_loader.log"))
         self.assertEqual(ins._core_path(game), os.path.join(win32, "PhysXCore.dll"))
+
+    def test_alice_install_remove_restores_loader_and_cleans_runtime_files(self):
+        pfx = make_prefix(self.h("Games", "alice"))
+        win32 = os.path.join(pfx, "drive_c", "Program Files", "EA Games", "Alice Madness Returns",
+                             "Game", "Alice2", "Binaries", "Win32")
+        local = os.path.join(win32, "PhysXLocal")
+        touch(os.path.join(win32, "AliceMadnessReturns.exe"))
+        touch(os.path.join(win32, "PhysXCore.dll"), b"supported-core-test-fixture")
+        original = b"stock PhysXLoader.dll bytes"
+        touch(os.path.join(local, "PhysXLoader.dll"), original)
+
+        files_root = self.h("UnhobbleX-files")
+        replacement = b"MZ test-loader physx_loader attach"
+        touch(os.path.join(files_root, "loader", "PhysXLoader.dll"), replacement)
+
+        previous_files = os.environ.get("UNHOBBLEX_FILES")
+        previous_loader, previous_tried = ins._loader, ins._loader_tried
+        previous_root, previous_searched = paths._files_root, paths._files_searched
+        try:
+            os.environ["UNHOBBLEX_FILES"] = files_root
+            paths._files_root, paths._files_searched = None, False
+            ins._loader, ins._loader_tried = None, False
+            game = ins.GameInfo(next(d for d in ins.DEFS if d.exe == "AliceMadnessReturns.exe"), local)
+            game.prefix = prefix.WinePrefix(pfx)
+
+            # The test isolates file-transaction behavior from the proprietary PhysX
+            # binary signature; separate tests cover the strict signature rejection.
+            with mock.patch.object(ins, "_sized", return_value=True):
+                ins.install(game)
+                with open(game.loader, "rb") as f:
+                    self.assertEqual(f.read(), replacement)
+                with open(game.loader + ".orig", "rb") as f:
+                    self.assertEqual(f.read(), original)
+                self.assertTrue(os.path.isfile(os.path.join(local, "physx_par.txt")))
+
+                ins.remove(game)
+
+            with open(game.loader, "rb") as f:
+                self.assertEqual(f.read(), original)
+            self.assertFalse(os.path.exists(os.path.join(local, "physx_par.txt")))
+            with open(game.loader + ".orig", "rb") as f:
+                self.assertEqual(f.read(), original)
+        finally:
+            if previous_files is None:
+                os.environ.pop("UNHOBBLEX_FILES", None)
+            else:
+                os.environ["UNHOBBLEX_FILES"] = previous_files
+            paths._files_root, paths._files_searched = previous_root, previous_searched
+            ins._loader, ins._loader_tried = previous_loader, previous_tried
 
     def test_picked_folder_gets_launcher_prefix(self):
         gog = self.h("Games", "Metro2033", "Metro 2033")
